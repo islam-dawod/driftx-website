@@ -197,20 +197,29 @@
 
     try { sessionStorage.setItem("mdq_last", JSON.stringify(payload)); } catch (e) {}
 
-    var body = new FormData();
-    body.append("access_key", WEB3_KEY);
-    body.append("subject", "MDQ · " + (S.details.biz || "—") + " · " + P(U.verdictWord[result.verdict.key]) + " (" + result.potential + "/100)");
-    body.append("from_name", "DriftX MDQ");
-    body.append("botcheck", "");
-    body.append("message", emailText(result, payload, reportUrl));
+    // 1) store in the DriftX admin dashboard (Cloudflare Worker + KV)
+    var store = fetch("/api/mdq/submit", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        details: S.details, answers: S.answers, submittedAt: payload.submittedAt, botcheck: "",
+        summary: { biz: S.details.biz, name: S.details.name, phone: S.details.phone, email: S.details.email,
+          score: result.potential, verdict: result.verdict.key, primary: result.primary, secondary: result.secondary },
+      }),
+    }).catch(function () { return null; });
 
-    fetch("https://api.web3forms.com/submit", { method: "POST", body: body })
-      .then(function (r) { return r.json(); })
-      .catch(function () { return { success: false }; })
-      .then(function () {
-        S.sending = false; S.done = true; S.reportUrl = reportUrl;
-        S.screen = 8; render();
-      });
+    // 2) email the agency a copy with the report link (notification)
+    var fd = new FormData();
+    fd.append("access_key", WEB3_KEY);
+    fd.append("subject", "MDQ · " + (S.details.biz || "—") + " · " + P(U.verdictWord[result.verdict.key]) + " (" + result.potential + "/100)");
+    fd.append("from_name", "DriftX MDQ");
+    fd.append("botcheck", "");
+    fd.append("message", emailText(result, payload, reportUrl));
+    var mail = fetch("https://api.web3forms.com/submit", { method: "POST", body: fd }).catch(function () { return null; });
+
+    Promise.all([store, mail]).then(function () {
+      S.sending = false; S.done = true; S.reportUrl = reportUrl;
+      S.screen = 8; render();
+    });
   }
 
   function buildReportUrl(payload) {

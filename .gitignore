@@ -20,3 +20,8 @@ api/config.php
 # contact form mail secrets / logs
 contact-config.php
 contact-error.log
+
+# Cloudflare / wrangler
+.dev.vars
+.wrangler/
+node_modules/

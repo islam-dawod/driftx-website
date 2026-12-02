@@ -5,3 +5,9 @@ wrangler.jsonc
 README.md
 contact-config.sample.php
 contact.php
+worker
+.dev.vars
+.wrangler
+node_modules
+package.json
+package-lock.json
